@@ -3,6 +3,7 @@
 MicHop 沒有 Developer ID 與公證，進不了官方 `homebrew/cask`（要求公證）。改用自己的 tap，使用者就能：
 
 ```bash
+brew trust --cask lp250isme/tap/michop   # 新版 Homebrew 載入第三方 tap 前要先信任一次
 brew install --cask lp250isme/tap/michop
 ```
 
@@ -38,6 +39,7 @@ mkdir -p ~/workspace/homebrew-tap/Casks
 
 ```bash
 brew update
+brew trust --cask lp250isme/tap/michop
 brew audit --cask --strict lp250isme/tap/michop   # 自有 tap 會對 homepage、未公證等給警告，可忽略
 brew install --cask lp250isme/tap/michop
 ls /Applications/MicHop.app && xattr -l /Applications/MicHop.app   # 不應出現 com.apple.quarantine
@@ -50,8 +52,8 @@ brew uninstall --cask michop
 |---|---|---|
 | 依賴 | `depends_on cask: "blackhole-2ch"` | 沒裝 BlackHole 時自動先裝 |
 | 平台 | `depends_on arch: :arm64`、`macos: ">= :sonoma"` | 與 App 的最低需求一致 |
-| 隔離屬性 | `postflight` 執行 `xattr -dr com.apple.quarantine` | 自簽、未公證，否則 macOS 15 以後首次打開會被擋 |
+| 隔離屬性 | `postflight_steps` 的 `run` 執行 `xattr -dr com.apple.quarantine`（`writable_paths` 限定 App 本身） | 自簽、未公證，否則 macOS 15 以後首次打開會被擋 |
 | 移除 | `uninstall quit: "me.kv.michop"`、`zap trash:` | `brew uninstall --zap` 會一併清掉設定檔 |
 | 雜湊 | 初始為 64 個 0 | 第一次發版前用 tap 安裝會因雜湊不符直接失敗，不會裝到未驗證的檔案 |
 
-Homebrew 計畫淘汰「關掉 Gatekeeper 的 `--no-quarantine`」這類旗標；本 cask 用 `postflight` 自己清 quarantine，不依賴使用者加旗標。
+新版 Homebrew 已棄用 `postflight` 區塊與字串版 `depends_on macos:`，本 cask 用 `postflight_steps`（在沙箱裡執行，只能寫 `writable_paths` 列出的路徑）與 `macos: :sonoma`。

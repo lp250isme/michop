@@ -14,15 +14,17 @@ cask "michop" do
   end
 
   depends_on arch: :arm64
-  depends_on macos: ">= :sonoma"
+  depends_on macos: :sonoma
   depends_on cask: "blackhole-2ch"
 
   app "MicHop.app"
 
   # Self-signed, not notarized: drop the download quarantine so Gatekeeper does not block first launch.
-  postflight do
-    system_command "/usr/bin/xattr",
-                   args: ["-dr", "com.apple.quarantine", "#{appdir}/MicHop.app"]
+  postflight_steps do
+    run "/usr/bin/xattr",
+        args:           ["-dr", "com.apple.quarantine", "{{appdir}}/MicHop.app"],
+        writable_paths: ["MicHop.app"],
+        writable_base:  :appdir
   end
 
   uninstall quit: "me.kv.michop"

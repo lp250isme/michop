@@ -83,6 +83,7 @@ The script checks for Apple Silicon and macOS 14+, installs BlackHole 2ch with H
 #### ② Homebrew
 
 ```bash
+brew trust --cask lp250isme/tap/michop   # Homebrew asks you to trust third-party taps once
 brew install --cask lp250isme/tap/michop
 ```
 
@@ -258,6 +259,7 @@ curl -fsSL https://raw.githubusercontent.com/lp250isme/michop/main/install.sh | 
 #### ② Homebrew
 
 ```bash
+brew trust --cask lp250isme/tap/michop   # Homebrew 要求先信任第三方 tap，只需一次
 brew install --cask lp250isme/tap/michop
 ```
 

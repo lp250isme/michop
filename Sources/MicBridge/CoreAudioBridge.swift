@@ -224,11 +224,16 @@ final class HALOutputPlayer: @unchecked Sendable {
     private let ringBuffer: AudioRingBuffer
     private let monoScratch: UnsafeMutablePointer<Float>
     private let scratchCapacity = 4096
+    private let gateOpenLock = OSAllocatedUnfairLock<Bool>(initialState: true)
 
     init(ringBuffer: AudioRingBuffer) {
         self.ringBuffer = ringBuffer
         self.monoScratch = .allocate(capacity: scratchCapacity)
         self.monoScratch.initialize(repeating: 0, count: scratchCapacity)
+    }
+
+    func setOutputGateOpen(_ open: Bool) {
+        gateOpenLock.withLock { $0 = open }
     }
 
     deinit {
@@ -315,14 +320,22 @@ final class HALOutputPlayer: @unchecked Sendable {
         guard let ioData else { return noErr }
         let player = Unmanaged<HALOutputPlayer>.fromOpaque(inRefCon).takeUnretainedValue()
         let count = min(Int(inNumberFrames), player.scratchCapacity)
+        // Always drain ringBuffer so latency never builds up while muted.
         _ = player.ringBuffer.read(into: player.monoScratch, count: count)
+        let gateOpen = player.gateOpenLock.withLock { $0 }
 
         let buffers = UnsafeMutableAudioBufferListPointer(ioData)
         for buf in buffers {
             guard let ptr = buf.mData?.assumingMemoryBound(to: Float.self) else { continue }
-            ptr.update(from: player.monoScratch, count: count)
-            if count < Int(inNumberFrames) {
-                for i in count..<Int(inNumberFrames) {
+            if gateOpen {
+                ptr.update(from: player.monoScratch, count: count)
+                if count < Int(inNumberFrames) {
+                    for i in count..<Int(inNumberFrames) {
+                        ptr[i] = 0
+                    }
+                }
+            } else {
+                for i in 0..<Int(inNumberFrames) {
                     ptr[i] = 0
                 }
             }
@@ -369,5 +382,110 @@ final class CoreAudioDeviceWatcher: @unchecked Sendable {
 
     deinit {
         stop()
+    }
+}
+
+/// Polls macOS CoreAudio Process Object List every 50 ms to detect whether an external recording app
+/// (such as Typeless, Zoom, or Discord) is actively capturing microphone input.
+final class CoreAudioInputActivityMonitor: @unchecked Sendable {
+    private let queue = DispatchQueue(label: "me.kv.mic-bridge.input-monitor", qos: .utility)
+    private var timer: DispatchSourceTimer?
+    private let selfPID = ProcessInfo.processInfo.processIdentifier
+    private var lastActiveAt: Date = .distantPast
+    private var lastGateState: Bool?
+
+    func start(onGateChange: @escaping @Sendable (Bool) -> Void) {
+        stop()
+        lastGateState = nil
+        let source = DispatchSource.makeTimerSource(queue: queue)
+        source.schedule(deadline: .now(), repeating: .milliseconds(50), leeway: .milliseconds(10))
+        source.setEventHandler { [weak self] in
+            guard let self else { return }
+            let now = Date()
+            if self.hasActiveExternalRecorder() {
+                self.lastActiveAt = now
+            }
+            // Keep gate open for 350 ms after recorder stops so final syllable is never clipped.
+            let shouldOpen = now.timeIntervalSince(self.lastActiveAt) < 0.35
+            if self.lastGateState != shouldOpen {
+                self.lastGateState = shouldOpen
+                onGateChange(shouldOpen)
+            }
+        }
+        timer = source
+        source.resume()
+    }
+
+    func stop() {
+        timer?.cancel()
+        timer = nil
+        lastGateState = nil
+    }
+
+    deinit {
+        stop()
+    }
+
+    private func hasActiveExternalRecorder() -> Bool {
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyProcessObjectList,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size) == noErr,
+              size > 0
+        else {
+            return false
+        }
+
+        let count = Int(size) / MemoryLayout<AudioObjectID>.size
+        var ids = [AudioObjectID](repeating: 0, count: count)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &ids) == noErr else {
+            return false
+        }
+
+        var inAddr = AudioObjectPropertyAddress(
+            mSelector: kAudioProcessPropertyIsRunningInput,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var pidAddr = AudioObjectPropertyAddress(
+            mSelector: kAudioProcessPropertyPID,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var bidAddr = AudioObjectPropertyAddress(
+            mSelector: kAudioProcessPropertyBundleID,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+
+        for id in ids {
+            var isRunningInput: UInt32 = 0
+            var uSize = UInt32(MemoryLayout<UInt32>.size)
+            guard AudioObjectGetPropertyData(id, &inAddr, 0, nil, &uSize, &isRunningInput) == noErr,
+                  isRunningInput != 0
+            else {
+                continue
+            }
+
+            var pid: pid_t = 0
+            var pSize = UInt32(MemoryLayout<pid_t>.size)
+            _ = AudioObjectGetPropertyData(id, &pidAddr, 0, nil, &pSize, &pid)
+
+            var cf: Unmanaged<CFString>?
+            var bSize = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+            var bundleID = ""
+            if AudioObjectGetPropertyData(id, &bidAddr, 0, nil, &bSize, &cf) == noErr,
+               let unwrapped = cf?.takeRetainedValue() {
+                bundleID = unwrapped as String
+            }
+
+            if InputActivityFilter.isExternalRecordingProcess(bundleID: bundleID, pid: pid, selfPID: selfPID) {
+                return true
+            }
+        }
+        return false
     }
 }

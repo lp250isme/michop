@@ -72,6 +72,29 @@ public enum AudioDeviceMatcher {
     }
 }
 
+public enum InputActivityFilter {
+    /// Background audio routers, system panels, and remote-desktop tools that keep an input handle
+    /// open continuously and should NOT trigger on-demand BlackHole output.
+    private static let ignoredBundleIDs: Set<String> = [
+        "me.kv.mic-bridge",
+        "com.finetuneapp.FineTune",
+        "com.rogueamoeba.SoundSource",
+        "com.apple.Sound-Settings.extension",
+        "com.apple.replayd",
+        "app.yosei.mac",
+    ]
+
+    public static func isExternalRecordingProcess(bundleID: String, pid: pid_t, selfPID: pid_t) -> Bool {
+        guard pid != selfPID else { return false }
+        let trimmed = bundleID.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            // Electron audio helper sub-processes may report an empty bundle ID; treat as real recorder.
+            return true
+        }
+        return !ignoredBundleIDs.contains(trimmed)
+    }
+}
+
 public enum CoreAudioDeviceEnumerator {
     public static func listDevices() -> [AudioDeviceInfo] {
         var address = AudioObjectPropertyAddress(

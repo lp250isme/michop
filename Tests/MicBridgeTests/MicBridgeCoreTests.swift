@@ -134,6 +134,19 @@ struct AudioDeviceMatcherTests {
         #expect(AudioDeviceMatcher.resolveRole(enabled: true, sourceMic: nil, virtualOutput: bh, receivingFromPeer: false) == .standby)
         #expect(AudioDeviceMatcher.resolveRole(enabled: true, sourceMic: nil, virtualOutput: nil, receivingFromPeer: true) == .missingVirtualDevice)
     }
+
+    @Test("按需輸出過濾：排除系統／遠端／音訊路由常駐程式，放行真正錄音 App 與空 bundleID helper")
+    func inputActivityFilter() {
+        #expect(InputActivityFilter.isExternalRecordingProcess(bundleID: "me.kv.mic-bridge", pid: 100, selfPID: 100) == false)
+        #expect(InputActivityFilter.isExternalRecordingProcess(bundleID: "app.yosei.mac", pid: 200, selfPID: 100) == false)
+        #expect(InputActivityFilter.isExternalRecordingProcess(bundleID: "com.finetuneapp.FineTune", pid: 201, selfPID: 100) == false)
+        #expect(InputActivityFilter.isExternalRecordingProcess(bundleID: "com.apple.Sound-Settings.extension", pid: 202, selfPID: 100) == false)
+        #expect(InputActivityFilter.isExternalRecordingProcess(bundleID: "com.apple.replayd", pid: 203, selfPID: 100) == false)
+
+        #expect(InputActivityFilter.isExternalRecordingProcess(bundleID: "com.typeless.Typeless", pid: 300, selfPID: 100) == true)
+        #expect(InputActivityFilter.isExternalRecordingProcess(bundleID: "", pid: 301, selfPID: 100) == true)
+        #expect(InputActivityFilter.isExternalRecordingProcess(bundleID: "us.zoom.xos", pid: 302, selfPID: 100) == true)
+    }
 }
 
 @Suite("版本比對與自動更新驗證")

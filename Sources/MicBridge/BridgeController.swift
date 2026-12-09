@@ -37,6 +37,7 @@ final class BridgeController {
     private let transport = UDPTransport()
     private let ringBuffer = AudioRingBuffer()
     private let deviceWatcher = CoreAudioDeviceWatcher()
+    private let inputMonitor = CoreAudioInputActivityMonitor()
     private var capturer: HALInputCapturer?
     private var player: HALOutputPlayer?
 
@@ -202,6 +203,7 @@ final class BridgeController {
         player?.stop()
         transport.stop()
         deviceWatcher.stop()
+        inputMonitor.stop()
         NSApplication.shared.terminate(nil)
     }
 
@@ -323,8 +325,20 @@ final class BridgeController {
                 port: config.port,
                 secret: config.trimmedSecret
             )
+            if config.onDemandVirtualOutput {
+                player?.setOutputGateOpen(false)
+                let targetPlayer = player
+                inputMonitor.start { [weak targetPlayer] open in
+                    targetPlayer?.setOutputGateOpen(open)
+                }
+            } else {
+                inputMonitor.stop()
+                player?.setOutputGateOpen(true)
+            }
         } else {
             transport.stop()
+            inputMonitor.stop()
+            player?.setOutputGateOpen(false)
         }
         refreshDevicesAndPipeline(forceRestart: true)
     }

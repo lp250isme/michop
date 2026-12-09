@@ -430,6 +430,10 @@ struct PopoverView: View {
                 Toggle("發送時同步寫入本機 BlackHole", isOn: $draftConfig.feedLocalVirtualDevice)
                     .font(.caption)
 
+                Toggle("僅在有 App 收音時輸出到 BlackHole", isOn: $draftConfig.onDemandVirtualOutput)
+                    .font(.caption)
+                    .help("平時自動靜音，防止遠端桌面或錄影工具傳出自己的聲音；按下語音輸入快捷鍵時自動開啟。")
+
                 Toggle("登入時自動啟動", isOn: Binding(
                     get: { controller.launchAtLogin },
                     set: { _ in controller.toggleLaunchAtLogin() }

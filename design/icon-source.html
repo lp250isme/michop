@@ -1,0 +1,122 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    html, body { margin: 0; padding: 0; background: transparent; width: 1024px; height: 1024px; overflow: hidden; }
+    svg { display: block; width: 1024px; height: 1024px; }
+  </style>
+</head>
+<body>
+<svg width="1024" height="1024" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <clipPath id="sq">
+      <rect width="512" height="512" rx="112"/>
+    </clipPath>
+    <!-- Dark liquid glass ambient mesh -->
+    <radialGradient id="mesh1" cx="14%" cy="10%" r="78%">
+      <stop offset="0%" stop-color="#143a52"/>
+      <stop offset="100%" stop-color="#143a52" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mesh2" cx="92%" cy="12%" r="72%">
+      <stop offset="0%" stop-color="#113d2e"/>
+      <stop offset="100%" stop-color="#113d2e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mesh3" cx="50%" cy="98%" r="78%">
+      <stop offset="0%" stop-color="#201a42"/>
+      <stop offset="100%" stop-color="#201a42" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Inner frosted glass squircle -->
+    <linearGradient id="glassBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3d4048" stop-opacity=".72"/>
+      <stop offset="100%" stop-color="#191b20" stop-opacity=".66"/>
+    </linearGradient>
+    <radialGradient id="centerGlow" cx="50%" cy="44%" r="54%">
+      <stop offset="0%" stop-color="#30d158" stop-opacity=".26"/>
+      <stop offset="55%" stop-color="#0a84ff" stop-opacity=".14"/>
+      <stop offset="100%" stop-color="#0a84ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="spec" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".30"/>
+      <stop offset="48%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <!-- Microphone capsule gradient -->
+    <linearGradient id="micCapsule" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f2f7ff"/>
+      <stop offset="55%" stop-color="#b8d8ff"/>
+      <stop offset="100%" stop-color="#6eaef5"/>
+    </linearGradient>
+    <linearGradient id="micCradle" gradientUnits="userSpaceOnUse" x1="256" y1="220" x2="256" y2="364">
+      <stop offset="0%" stop-color="#d2e4f8"/>
+      <stop offset="100%" stop-color="#6c87a8"/>
+    </linearGradient>
+    <!-- Bidirectional bridge wave gradients -->
+    <linearGradient id="waveLeft" x1="1" y1="0.5" x2="0" y2="0.5">
+      <stop offset="0%" stop-color="#30d158"/>
+      <stop offset="100%" stop-color="#30d158" stop-opacity=".18"/>
+    </linearGradient>
+    <linearGradient id="waveRight" x1="0" y1="0.5" x2="1" y2="0.5">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity=".18"/>
+    </linearGradient>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g clip-path="url(#sq)">
+    <!-- Base obsidian + mesh -->
+    <rect width="512" height="512" fill="#0a0b10"/>
+    <rect width="512" height="512" fill="url(#mesh1)"/>
+    <rect width="512" height="512" fill="url(#mesh2)"/>
+    <rect width="512" height="512" fill="url(#mesh3)"/>
+
+    <!-- Frosted dark-glass inner container -->
+    <rect x="64" y="64" width="384" height="384" rx="88" fill="url(#glassBody)"/>
+    <rect x="64" y="64" width="384" height="384" rx="88" fill="url(#centerGlow)"/>
+    <rect x="66" y="66" width="380" height="380" rx="86" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="3"/>
+    <rect x="80" y="74" width="352" height="128" rx="74" fill="url(#spec)" opacity=".72"/>
+
+    <!-- Left bidirectional acoustic waves (emerald) -->
+    <g fill="none" stroke="url(#waveLeft)" stroke-linecap="round" filter="url(#softGlow)">
+      <path d="M 164 196 A 54 54 0 0 0 164 276" stroke-width="11"/>
+      <path d="M 134 172 A 88 88 0 0 0 134 300" stroke-width="10" opacity=".78"/>
+      <path d="M 106 150 A 122 122 0 0 0 106 322" stroke-width="8" opacity=".42"/>
+    </g>
+
+    <!-- Right bidirectional acoustic waves (cyan-blue) -->
+    <g fill="none" stroke="url(#waveRight)" stroke-linecap="round" filter="url(#softGlow)">
+      <path d="M 348 196 A 54 54 0 0 1 348 276" stroke-width="11"/>
+      <path d="M 378 172 A 88 88 0 0 1 378 300" stroke-width="10" opacity=".78"/>
+      <path d="M 406 150 A 122 122 0 0 1 406 322" stroke-width="8" opacity=".42"/>
+    </g>
+
+    <!-- Center studio microphone capsule -->
+    <rect x="210" y="132" width="92" height="148" rx="46" fill="url(#micCapsule)"/>
+    <!-- Subtle capsule grille lines -->
+    <g stroke="#1a2c44" stroke-opacity=".28" stroke-width="4" stroke-linecap="round">
+      <line x1="230" y1="172" x2="282" y2="172"/>
+      <line x1="224" y1="194" x2="288" y2="194"/>
+      <line x1="224" y1="216" x2="288" y2="216"/>
+      <line x1="230" y1="238" x2="282" y2="238"/>
+    </g>
+    <!-- Capsule top rim highlight -->
+    <rect x="212" y="134" width="88" height="144" rx="44" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="2.5"/>
+
+    <!-- Mic U-cradle & stand -->
+    <path d="M 186 236 A 70 70 0 0 0 326 236" fill="none" stroke="url(#micCradle)" stroke-width="14" stroke-linecap="round"/>
+    <line x1="256" y1="308" x2="256" y2="352" stroke="url(#micCradle)" stroke-width="14" stroke-linecap="round"/>
+    <line x1="214" y1="356" x2="298" y2="356" stroke="url(#micCradle)" stroke-width="14" stroke-linecap="round"/>
+
+    <!-- Subtle dual-endpoint bridge dots at bottom -->
+    <circle cx="170" cy="388" r="7" fill="#30d158" opacity=".88"/>
+    <line x1="184" y1="388" x2="328" y2="388" stroke="#ffffff" stroke-opacity=".22" stroke-width="3" stroke-dasharray="6 7" stroke-linecap="round"/>
+    <circle cx="342" cy="388" r="7" fill="#38bdf8" opacity=".88"/>
+  </g>
+</svg>
+</body>
+</html>

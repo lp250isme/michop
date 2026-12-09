@@ -1,7 +1,7 @@
 # MicHop 發文草稿
 
-> 只是草稿，**還沒發佈**。連結一律用 `https://go.kvcc.me/michop`（佔位：短址還沒建，發文前要在 go.kvcc.me Console 建好並 `curl -sI` 確認 302 指向 GitHub repo）。
-> 發文前確認：v0.5.0 release 已上傳、示範 GIF 已錄好放進 README、`install.sh` 用真 release 跑過一次。
+> 只是草稿，**還沒發佈**。連結一律用 `https://go.kvcc.me/michop`（2026-12-09 已建，`curl -sI` 確認 302 指向 GitHub repo）。
+> 已完成：v0.5.0 release 上傳、Homebrew tap、`install.sh` 用真 release 在兩台 Mac 實裝成功。發文前還差：示範 GIF 錄好放進 README。
 
 共同重點（各平台挑著用）：
 

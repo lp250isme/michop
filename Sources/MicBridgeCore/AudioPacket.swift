@@ -129,4 +129,24 @@ public struct AudioPacket: Equatable, Sendable {
         let db = 20.0 * log10(rms)
         return max(-60.0, min(0.0, db))
     }
+
+    /// Applies digital gain (0...24 dB) with a soft-knee limiter above 0.75 to prevent harsh clipping.
+    public static func applyGain(_ samples: [Float], gainDB: Double) -> [Float] {
+        let clampedDB = min(24.0, max(0.0, gainDB))
+        guard clampedDB > 0.01, !samples.isEmpty else { return samples }
+
+        let linearGain = Float(pow(10.0, clampedDB / 20.0))
+        let threshold: Float = 0.75
+        let headroom: Float = 0.23
+
+        return samples.map { sample in
+            let boosted = sample * linearGain
+            let absVal = abs(boosted)
+            if absVal <= threshold {
+                return boosted
+            }
+            let limited = threshold + headroom * tanh((absVal - threshold) / headroom)
+            return boosted >= 0 ? limited : -limited
+        }
+    }
 }

@@ -8,6 +8,7 @@ public struct BridgeConfig: Codable, Equatable, Sendable {
     public var virtualDeviceKeyword: String
     public var feedLocalVirtualDevice: Bool
     public var enabled: Bool
+    public var gainDB: Double
 
     public init(
         peerHost: String = "",
@@ -16,7 +17,8 @@ public struct BridgeConfig: Codable, Equatable, Sendable {
         micNameKeyword: String = "BOYA CastMic G30",
         virtualDeviceKeyword: String = "BlackHole 2ch",
         feedLocalVirtualDevice: Bool = true,
-        enabled: Bool = true
+        enabled: Bool = true,
+        gainDB: Double = 0.0
     ) {
         self.peerHost = peerHost
         self.port = port
@@ -25,6 +27,20 @@ public struct BridgeConfig: Codable, Equatable, Sendable {
         self.virtualDeviceKeyword = virtualDeviceKeyword
         self.feedLocalVirtualDevice = feedLocalVirtualDevice
         self.enabled = enabled
+        self.gainDB = min(24.0, max(0.0, gainDB))
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.peerHost = try c.decodeIfPresent(String.self, forKey: .peerHost) ?? ""
+        self.port = try c.decodeIfPresent(UInt16.self, forKey: .port) ?? 48200
+        self.sharedSecret = try c.decodeIfPresent(String.self, forKey: .sharedSecret) ?? ""
+        self.micNameKeyword = try c.decodeIfPresent(String.self, forKey: .micNameKeyword) ?? "BOYA CastMic G30"
+        self.virtualDeviceKeyword = try c.decodeIfPresent(String.self, forKey: .virtualDeviceKeyword) ?? "BlackHole 2ch"
+        self.feedLocalVirtualDevice = try c.decodeIfPresent(Bool.self, forKey: .feedLocalVirtualDevice) ?? true
+        self.enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
+        let rawGain = try c.decodeIfPresent(Double.self, forKey: .gainDB) ?? 0.0
+        self.gainDB = min(24.0, max(0.0, rawGain))
     }
 
     public static func generateSecret(byteCount: Int = 12) -> String {

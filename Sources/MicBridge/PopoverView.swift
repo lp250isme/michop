@@ -169,6 +169,8 @@ struct PopoverView: View {
             Divider()
 
             levelMeterRow
+
+            gainSliderRow
         }
         .padding(11)
         .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
@@ -241,6 +243,34 @@ struct PopoverView: View {
             startPoint: .leading,
             endPoint: .trailing
         )
+    }
+
+    private var gainSliderRow: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("收音增益")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                if controller.role == .receiver {
+                    Text("（請在發送端調整）")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
+                Spacer()
+                Text(controller.config.gainDB > 0 ? String(format: "+%.0f dB", controller.config.gainDB) : "0 dB")
+                    .font(.caption2.monospacedDigit().weight(.medium))
+                    .foregroundStyle(controller.config.gainDB > 0 ? .primary : .secondary)
+            }
+            Slider(
+                value: Binding(
+                    get: { controller.config.gainDB },
+                    set: { controller.setGainDB($0) }
+                ),
+                in: 0...24,
+                step: 1
+            )
+            .controlSize(.small)
+        }
     }
 
     // MARK: - Banners
@@ -372,6 +402,7 @@ struct PopoverView: View {
                     if let parsed = UInt16(portText.trimmingCharacters(in: .whitespacesAndNewlines)), parsed > 0 {
                         draftConfig.port = parsed
                     }
+                    draftConfig.gainDB = controller.config.gainDB
                     controller.saveAndApply(draftConfig)
                 }
                 .buttonStyle(.borderedProminent)

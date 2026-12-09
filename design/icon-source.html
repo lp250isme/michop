@@ -8,115 +8,65 @@
   </style>
 </head>
 <body>
-<svg width="1024" height="1024" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+<!-- MicBridge icon: monochrome obsidian dark glass + sculpted titanium-silver glyph (macOS 1024 canvas, 824 squircle). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
     <clipPath id="sq">
-      <rect width="512" height="512" rx="112"/>
+      <rect x="100" y="100" width="824" height="824" rx="186"/>
     </clipPath>
-    <!-- Dark liquid glass ambient mesh -->
-    <radialGradient id="mesh1" cx="14%" cy="10%" r="78%">
-      <stop offset="0%" stop-color="#143a52"/>
-      <stop offset="100%" stop-color="#143a52" stop-opacity="0"/>
+    <linearGradient id="base" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0%" stop-color="#1d1d20"/>
+      <stop offset="100%" stop-color="#050506"/>
+    </linearGradient>
+    <radialGradient id="sheen" cx="0.25" cy="0.15" r="0.8">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="mesh2" cx="92%" cy="12%" r="72%">
-      <stop offset="0%" stop-color="#113d2e"/>
-      <stop offset="100%" stop-color="#113d2e" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="mesh3" cx="50%" cy="98%" r="78%">
-      <stop offset="0%" stop-color="#201a42"/>
-      <stop offset="100%" stop-color="#201a42" stop-opacity="0"/>
-    </radialGradient>
-    <!-- Inner frosted glass squircle -->
-    <linearGradient id="glassBody" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#3d4048" stop-opacity=".72"/>
-      <stop offset="100%" stop-color="#191b20" stop-opacity=".66"/>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.30"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.14"/>
     </linearGradient>
-    <radialGradient id="centerGlow" cx="50%" cy="44%" r="54%">
-      <stop offset="0%" stop-color="#30d158" stop-opacity=".26"/>
-      <stop offset="55%" stop-color="#0a84ff" stop-opacity=".14"/>
-      <stop offset="100%" stop-color="#0a84ff" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="spec" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity=".30"/>
-      <stop offset="48%" stop-color="#ffffff" stop-opacity="0"/>
+    <linearGradient id="spec" x1="0" y1="0" x2="0.6" y2="0.6">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
     </linearGradient>
-    <!-- Microphone capsule gradient -->
-    <linearGradient id="micCapsule" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#f2f7ff"/>
-      <stop offset="55%" stop-color="#b8d8ff"/>
-      <stop offset="100%" stop-color="#6eaef5"/>
+    <linearGradient id="silver" gradientUnits="userSpaceOnUse" x1="420" y1="260" x2="620" y2="750">
+      <stop offset="0%" stop-color="#f5f5f7"/>
+      <stop offset="55%" stop-color="#aeaeb2"/>
+      <stop offset="100%" stop-color="#525257"/>
     </linearGradient>
-    <linearGradient id="micCradle" gradientUnits="userSpaceOnUse" x1="256" y1="220" x2="256" y2="364">
-      <stop offset="0%" stop-color="#d2e4f8"/>
-      <stop offset="100%" stop-color="#6c87a8"/>
+    <linearGradient id="silverMuted" gradientUnits="userSpaceOnUse" x1="512" y1="340" x2="512" y2="660">
+      <stop offset="0%" stop-color="#e5e5ea" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#8e8e93" stop-opacity="0.22"/>
     </linearGradient>
-    <!-- Bidirectional bridge wave gradients -->
-    <linearGradient id="waveLeft" x1="1" y1="0.5" x2="0" y2="0.5">
-      <stop offset="0%" stop-color="#30d158"/>
-      <stop offset="100%" stop-color="#30d158" stop-opacity=".18"/>
-    </linearGradient>
-    <linearGradient id="waveRight" x1="0" y1="0.5" x2="1" y2="0.5">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#38bdf8" stop-opacity=".18"/>
-    </linearGradient>
-    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="5" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
   </defs>
 
   <g clip-path="url(#sq)">
-    <!-- Base obsidian + mesh -->
-    <rect width="512" height="512" fill="#0a0b10"/>
-    <rect width="512" height="512" fill="url(#mesh1)"/>
-    <rect width="512" height="512" fill="url(#mesh2)"/>
-    <rect width="512" height="512" fill="url(#mesh3)"/>
+    <!-- Obsidian glass base -->
+    <rect x="100" y="100" width="824" height="824" fill="url(#base)"/>
+    <rect x="100" y="100" width="824" height="824" fill="url(#sheen)"/>
 
-    <!-- Frosted dark-glass inner container -->
-    <rect x="64" y="64" width="384" height="384" rx="88" fill="url(#glassBody)"/>
-    <rect x="64" y="64" width="384" height="384" rx="88" fill="url(#centerGlow)"/>
-    <rect x="66" y="66" width="380" height="380" rx="86" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="3"/>
-    <rect x="80" y="74" width="352" height="128" rx="74" fill="url(#spec)" opacity=".72"/>
+    <!-- Minimalist symmetric bridge arcs (subtle silver, zero glow) -->
+    <path d="M 332 412 A 148 148 0 0 0 332 588" fill="none" stroke="url(#silverMuted)" stroke-width="24" stroke-linecap="round"/>
+    <path d="M 258 358 A 232 232 0 0 0 258 642" fill="none" stroke="url(#silverMuted)" stroke-width="20" stroke-linecap="round" opacity="0.48"/>
 
-    <!-- Left bidirectional acoustic waves (emerald) -->
-    <g fill="none" stroke="url(#waveLeft)" stroke-linecap="round" filter="url(#softGlow)">
-      <path d="M 164 196 A 54 54 0 0 0 164 276" stroke-width="11"/>
-      <path d="M 134 172 A 88 88 0 0 0 134 300" stroke-width="10" opacity=".78"/>
-      <path d="M 106 150 A 122 122 0 0 0 106 322" stroke-width="8" opacity=".42"/>
-    </g>
+    <path d="M 692 412 A 148 148 0 0 1 692 588" fill="none" stroke="url(#silverMuted)" stroke-width="24" stroke-linecap="round"/>
+    <path d="M 766 358 A 232 232 0 0 1 766 642" fill="none" stroke="url(#silverMuted)" stroke-width="20" stroke-linecap="round" opacity="0.48"/>
 
-    <!-- Right bidirectional acoustic waves (cyan-blue) -->
-    <g fill="none" stroke="url(#waveRight)" stroke-linecap="round" filter="url(#softGlow)">
-      <path d="M 348 196 A 54 54 0 0 1 348 276" stroke-width="11"/>
-      <path d="M 378 172 A 88 88 0 0 1 378 300" stroke-width="10" opacity=".78"/>
-      <path d="M 406 150 A 122 122 0 0 1 406 322" stroke-width="8" opacity=".42"/>
-    </g>
+    <!-- Sculpted titanium microphone silhouette -->
+    <rect x="432" y="274" width="160" height="276" rx="80" fill="url(#silver)"/>
+    <!-- U-cradle & stand -->
+    <path d="M 382 474 A 130 130 0 0 0 642 474" fill="none" stroke="url(#silver)" stroke-width="28" stroke-linecap="round"/>
+    <line x1="512" y1="604" x2="512" y2="718" stroke="url(#silver)" stroke-width="28" stroke-linecap="round"/>
+    <line x1="428" y1="722" x2="596" y2="722" stroke="url(#silver)" stroke-width="28" stroke-linecap="round"/>
 
-    <!-- Center studio microphone capsule -->
-    <rect x="210" y="132" width="92" height="148" rx="46" fill="url(#micCapsule)"/>
-    <!-- Subtle capsule grille lines -->
-    <g stroke="#1a2c44" stroke-opacity=".28" stroke-width="4" stroke-linecap="round">
-      <line x1="230" y1="172" x2="282" y2="172"/>
-      <line x1="224" y1="194" x2="288" y2="194"/>
-      <line x1="224" y1="216" x2="288" y2="216"/>
-      <line x1="230" y1="238" x2="282" y2="238"/>
-    </g>
-    <!-- Capsule top rim highlight -->
-    <rect x="212" y="134" width="88" height="144" rx="44" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="2.5"/>
-
-    <!-- Mic U-cradle & stand -->
-    <path d="M 186 236 A 70 70 0 0 0 326 236" fill="none" stroke="url(#micCradle)" stroke-width="14" stroke-linecap="round"/>
-    <line x1="256" y1="308" x2="256" y2="352" stroke="url(#micCradle)" stroke-width="14" stroke-linecap="round"/>
-    <line x1="214" y1="356" x2="298" y2="356" stroke="url(#micCradle)" stroke-width="14" stroke-linecap="round"/>
-
-    <!-- Subtle dual-endpoint bridge dots at bottom -->
-    <circle cx="170" cy="388" r="7" fill="#30d158" opacity=".88"/>
-    <line x1="184" y1="388" x2="328" y2="388" stroke="#ffffff" stroke-opacity=".22" stroke-width="3" stroke-dasharray="6 7" stroke-linecap="round"/>
-    <circle cx="342" cy="388" r="7" fill="#38bdf8" opacity=".88"/>
+    <!-- Single subtle glass specular sweep -->
+    <path d="M100 100 H924 V400 Q512 500 100 340 Z" fill="url(#spec)"/>
   </g>
+
+  <!-- Crisp outer glass rim -->
+  <rect x="101.5" y="101.5" width="821" height="821" rx="185" fill="none" stroke="url(#rim)" stroke-width="3"/>
 </svg>
 </body>
 </html>

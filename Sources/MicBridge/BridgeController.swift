@@ -32,6 +32,7 @@ final class BridgeController {
     private let latestLevelLock = OSAllocatedUnfairLock<Float>(initialState: -60.0)
     private let feedLocalLock = OSAllocatedUnfairLock<Bool>(initialState: true)
     private let isSenderLock = OSAllocatedUnfairLock<Bool>(initialState: false)
+    private let gainDBLock = OSAllocatedUnfairLock<Double>(initialState: 0.0)
 
     private var heartbeatTimer: Timer?
     private var meterTimer: Timer?
@@ -45,6 +46,7 @@ final class BridgeController {
         let loaded = ConfigStore.load()
         self.config = loaded
         self.feedLocalLock.withLock { $0 = loaded.feedLocalVirtualDevice }
+        self.gainDBLock.withLock { $0 = loaded.gainDB }
         self.launchAtLogin = (SMAppService.mainApp.status == .enabled)
 
         setupAudioCallbacks()
@@ -123,8 +125,16 @@ final class BridgeController {
     func saveAndApply(_ updated: BridgeConfig) {
         config = updated
         feedLocalLock.withLock { $0 = updated.feedLocalVirtualDevice }
+        gainDBLock.withLock { $0 = updated.gainDB }
         saveConfig()
         applyConfigAndRefresh()
+    }
+
+    func setGainDB(_ newValue: Double) {
+        let clamped = min(24.0, max(0.0, (newValue * 2).rounded() / 2))
+        config.gainDB = clamped
+        gainDBLock.withLock { $0 = clamped }
+        saveConfig()
     }
 
     func rescanNow() {
@@ -197,12 +207,14 @@ final class BridgeController {
 
         capturer = HALInputCapturer { [weak self] frame in
             guard let self else { return }
-            self.transport.sendAudioFrame(frame)
+            let gainDB = self.gainDBLock.withLock { $0 }
+            let processed = AudioPacket.applyGain(frame, gainDB: gainDB)
+            self.transport.sendAudioFrame(processed)
             let feedLocal = self.feedLocalLock.withLock { $0 }
             if feedLocal {
-                self.ringBuffer.write(frame)
+                self.ringBuffer.write(processed)
             }
-            let db = AudioPacket.rmsDB(of: frame)
+            let db = AudioPacket.rmsDB(of: processed)
             self.latestLevelLock.withLock { $0 = db }
         }
 

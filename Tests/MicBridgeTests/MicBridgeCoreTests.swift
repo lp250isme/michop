@@ -45,6 +45,29 @@ struct AudioPacketTests {
         let mid = AudioPacket.rmsDB(of: [0.1, -0.1, 0.1, -0.1])
         #expect(mid > -21.0 && mid < -19.0)
     }
+
+    @Test("軟體增益：0 dB 原樣通過、+6 dB 約兩倍、高增益軟限幅不破音")
+    func gainAndSoftLimiter() {
+        let quiet: [Float] = [0.05, -0.05, 0.1]
+        #expect(AudioPacket.applyGain(quiet, gainDB: 0) == quiet)
+
+        let boosted = AudioPacket.applyGain(quiet, gainDB: 6.0206)
+        #expect(abs(boosted[0] - 0.10) < 0.002)
+        #expect(abs(boosted[1] + 0.10) < 0.002)
+
+        let loud: [Float] = [0.5, -0.5]
+        let maxBoost = AudioPacket.applyGain(loud, gainDB: 24.0)
+        #expect(maxBoost[0] > 0.75 && maxBoost[0] < 0.99)
+        #expect(maxBoost[1] < -0.75 && maxBoost[1] > -0.99)
+    }
+
+    @Test("舊版 config.json 缺少 gainDB 欄位時能向下相容解碼為 0 dB")
+    func configBackwardCompatibility() throws {
+        let legacyJSON = #"{"peerHost":"100.64.0.2","port":48200,"sharedSecret":"abc","micNameKeyword":"BOYA","virtualDeviceKeyword":"BlackHole 2ch","feedLocalVirtualDevice":true,"enabled":true}"#
+        let decoded = try JSONDecoder().decode(BridgeConfig.self, from: Data(legacyJSON.utf8))
+        #expect(decoded.gainDB == 0.0)
+        #expect(decoded.peerHost == "100.64.0.2")
+    }
 }
 
 @Suite("AudioRingBuffer 抖動緩衝")

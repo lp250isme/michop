@@ -29,6 +29,7 @@ Designed for voice-to-text workflows like **Typeless**, **Superwhisper**, **MacW
 - **Ultra-Lightweight**: Native Swift + `Network.framework` UDP (~1.5% CPU, ~40–70 MB RAM). Streams 48 kHz 16-bit mono PCM (~96 KB/s, 10 ms frames) with automatic resampling and a 20 ms jitter ring buffer. The live level meter only updates while the menu bar popover is open.
 - **Authenticated Local/Tailscale Transport**: Every UDP packet carries a 4-byte SHA-256 authentication tag derived from your shared secret.
 - **Zero-Friction Onboarding**: Prompts to enable Launch at Login on first run, auto-opens settings when unconfigured, and lets you pick your microphone from a detected devices dropdown.
+- **Built-In Gain Boost & Soft Limiter**: Boost distant desk microphones up to `+24 dB` directly from the menu bar popover, with a soft-knee limiter to prevent harsh clipping on both Macs.
 
 ### Requirements
 
@@ -49,7 +50,7 @@ brew install --cask blackhole-2ch && sudo killall coreaudiod
 #### 2. Install MicBridge.app
 
 **Option A — Download Release (Recommended)**
-1. Download `MicBridge-v0.1.0-macos-arm64.zip` from [GitHub Releases](https://github.com/lp250isme/mic-bridge/releases/latest).
+1. Download `MicBridge-v0.2.0-macos-arm64.zip` from [GitHub Releases](https://github.com/lp250isme/mic-bridge/releases/latest).
 2. Unzip and drag `MicBridge.app` into `/Applications`.
 3. Because the app is ad-hoc signed (no Apple Developer notarization), remove the quarantine flag once:
    ```bash
@@ -110,6 +111,7 @@ Configuration is stored locally at `~/.config/mic-bridge/config.json`.
 - **極輕量低延遲**：原生 Swift + `Network.framework` UDP（約 1.5% CPU、40–70 MB RAM）。統一轉為 48 kHz 16-bit 單聲道 PCM（每包 10 ms、頻寬約 96 KB/s），內建 20 ms 環形抖動緩衝；即時電平條只在點開選單列時更新，平常幾乎零耗電。
 - **封包安全驗證**：每個 UDP 封包皆帶共用金鑰的 SHA-256 驗證碼。
 - **開箱即用**：首次打開主動詢問是否開啟「登入時自動啟動」，未設定對端時自動展開設定區，並內建「偵測到的麥克風」下拉選單免手打裝置名。
+- **內建軟體增益與防破音軟限幅**：麥克風放得離座位較遠時，可在選單列直接調整 `0 ~ +24 dB` 收音增益（附軟限幅器，防止大聲破音），兩台 Mac 同步受惠。
 
 ### 環境需求
 
@@ -130,7 +132,7 @@ brew install --cask blackhole-2ch && sudo killall coreaudiod
 #### 2. 安裝 MicBridge.app
 
 **方式 A — 直接下載 Release（推薦）**
-1. 到 [GitHub Releases](https://github.com/lp250isme/mic-bridge/releases/latest) 下載 `MicBridge-v0.1.0-macos-arm64.zip`。
+1. 到 [GitHub Releases](https://github.com/lp250isme/mic-bridge/releases/latest) 下載 `MicBridge-v0.2.0-macos-arm64.zip`。
 2. 解壓縮後把 `MicBridge.app` 拖進 `/Applications`。
 3. 因為是本機 ad-hoc 簽章（未經 Apple Developer 公證），首次啟動前請先移除隔離屬性：
    ```bash

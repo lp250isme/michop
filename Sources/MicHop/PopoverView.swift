@@ -1,5 +1,5 @@
 import AppKit
-import MicBridgeCore
+import MicHopCore
 import SwiftUI
 
 private enum StatusTone {
@@ -61,6 +61,9 @@ struct PopoverView: View {
                 permissionBanner
             }
             statusCard
+            if let warning = controller.peerVersionWarning {
+                errorBanner(warning)
+            }
             if let error = controller.lastError {
                 errorBanner(error)
             }
@@ -100,7 +103,7 @@ struct PopoverView: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text("MicBridge")
+                    Text("MicHop")
                         .font(.headline)
                     HStack(spacing: 4) {
                         StatusDot(tone: heroTone, size: 7)
@@ -268,7 +271,7 @@ struct PopoverView: View {
                     get: { controller.config.gainDB },
                     set: { controller.setGainDB($0) }
                 ),
-                in: 0...24,
+                in: 0...BridgeConfig.maxGainDB,
                 step: 1
             )
             .controlSize(.small)

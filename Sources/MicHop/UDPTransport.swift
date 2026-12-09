@@ -1,5 +1,5 @@
 import Foundation
-import MicBridgeCore
+import MicHopCore
 import Network
 import os
 
@@ -10,12 +10,18 @@ final class UDPTransport: @unchecked Sendable {
         var rxAudioPackets: UInt64 = 0
         var lastPeerContact: Date?
         var lastAudioReceived: Date?
-        var sequence: UInt32 = 0
+        var sequence: UInt64 = 0
         var secret: String = ""
+        var key: PacketKey?
+        var replay = ReplayWindow()
+        var lastVersionMismatch: (date: Date, message: String)?
         var lastError: String?
     }
 
-    private let queue = DispatchQueue(label: "me.kv.mic-bridge.udp", qos: .userInteractive)
+    /// Fresh per launch: together with the ever-increasing sequence it makes every nonce unique.
+    private let sessionID = AudioPacket.randomSessionID()
+
+    private let queue = DispatchQueue(label: "me.kv.michop.udp", qos: .userInteractive)
     private let metrics = OSAllocatedUnfairLock(initialState: MetricsState())
 
     private var listener: NWListener?
@@ -32,6 +38,8 @@ final class UDPTransport: @unchecked Sendable {
         let lastPeerContact: Date?
         let lastAudioReceived: Date?
         let lastError: String?
+        /// Set while an incompatible peer keeps talking to us (cleared 5 s after its last packet).
+        let peerVersionWarning: String?
     }
 
     func snapshot() -> Snapshot {
@@ -42,14 +50,22 @@ final class UDPTransport: @unchecked Sendable {
                 rxAudioPackets: $0.rxAudioPackets,
                 lastPeerContact: $0.lastPeerContact,
                 lastAudioReceived: $0.lastAudioReceived,
-                lastError: $0.lastError
+                lastError: $0.lastError,
+                peerVersionWarning: $0.lastVersionMismatch.flatMap {
+                    Date().timeIntervalSince($0.date) < 5 ? $0.message : nil
+                }
             )
         }
     }
 
     func configure(peerHost: String, port: UInt16, secret: String) {
         metrics.withLock {
-            $0.secret = secret
+            if $0.secret != secret {
+                // HKDF once per secret change, not per packet.
+                $0.secret = secret
+                $0.key = secret.isEmpty ? nil : PacketKey(secret: secret)
+                $0.replay = ReplayWindow()
+            }
             $0.lastError = nil
         }
 
@@ -78,23 +94,22 @@ final class UDPTransport: @unchecked Sendable {
     }
 
     func sendAudioFrame(_ samples: [Float]) {
-        let (seq, secret) = metrics.withLock { state -> (UInt32, String) in
-            state.sequence &+= 1
-            return (state.sequence, state.secret)
-        }
-        guard !secret.isEmpty else { return }
-        let int16 = AudioPacket.floatToInt16(samples)
-        let data = AudioPacket(type: .audioFrame, sequence: seq, samples: int16).encode(secret: secret)
-        sendRaw(data)
+        send(type: .audioFrame, samples: AudioPacket.floatToInt16(samples))
     }
 
     func sendHeartbeat() {
-        let (seq, secret) = metrics.withLock { state -> (UInt32, String) in
-            state.sequence &+= 1
-            return (state.sequence, state.secret)
+        send(type: .heartbeat, samples: [])
+    }
+
+    private func send(type: PacketType, samples: [Int16]) {
+        let (seq, key) = metrics.withLock { state -> (UInt64, PacketKey?) in
+            state.sequence += 1
+            return (state.sequence, state.key)
         }
-        guard !secret.isEmpty else { return }
-        let data = AudioPacket(type: .heartbeat, sequence: seq).encode(secret: secret)
+        guard let key,
+              let data = try? AudioPacket(type: type, sessionID: sessionID, sequence: seq, samples: samples)
+              .encode(using: key)
+        else { return }
         sendRaw(data)
     }
 
@@ -148,28 +163,46 @@ final class UDPTransport: @unchecked Sendable {
         conn.receiveMessage { [weak self] content, _, _, error in
             guard let self else { return }
             if let data = content, !data.isEmpty {
-                let secret = self.metrics.withLock { $0.secret }
-                if let packet = AudioPacket.decode(data, secret: secret) {
-                    let now = Date()
-                    self.metrics.withLock { state in
-                        state.rxPackets += 1
-                        state.lastPeerContact = now
-                        if packet.type == .audioFrame {
-                            state.rxAudioPackets += 1
-                            state.lastAudioReceived = now
-                        }
-                    }
-                    if packet.type == .audioFrame && !packet.samples.isEmpty {
-                        let floats = AudioPacket.int16ToFloat(packet.samples)
-                        self.onAudioSamples?(floats)
-                    }
-                }
+                self.handleDatagram(data)
             }
             if error == nil {
                 self.receiveLoop(on: conn)
             } else {
                 conn.cancel()
             }
+        }
+    }
+
+    private func handleDatagram(_ data: Data) {
+        guard let key = metrics.withLock({ $0.key }) else { return }
+        let packet: AudioPacket
+        do {
+            packet = try AudioPacket.decode(data, using: key)
+        } catch {
+            if let message = error.userMessage {
+                metrics.withLock { $0.lastVersionMismatch = (Date(), message) }
+            }
+            return
+        }
+
+        let now = Date()
+        let uptime = ProcessInfo.processInfo.systemUptime
+        let accepted = metrics.withLock { state -> Bool in
+            // Same key on both Macs, so also refuse our own packets reflected back at us.
+            guard packet.sessionID != sessionID,
+                  state.replay.accept(sessionID: packet.sessionID, sequence: packet.sequence, now: uptime)
+            else { return false }
+            state.rxPackets += 1
+            state.lastPeerContact = now
+            state.lastVersionMismatch = nil
+            if packet.type == .audioFrame {
+                state.rxAudioPackets += 1
+                state.lastAudioReceived = now
+            }
+            return true
+        }
+        if accepted, packet.type == .audioFrame, !packet.samples.isEmpty {
+            onAudioSamples?(AudioPacket.int16ToFloat(packet.samples))
         }
     }
 

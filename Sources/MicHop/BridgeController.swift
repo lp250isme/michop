@@ -1,7 +1,7 @@
 import AppKit
 import AVFoundation
 import Foundation
-import MicBridgeCore
+import MicHopCore
 import Observation
 import os
 import ServiceManagement
@@ -29,6 +29,7 @@ final class BridgeController {
     var rxPacketsPerSec: Int = 0
     var levelDB: Float = -60.0
     var lastError: String?
+    var peerVersionWarning: String?
     var micPermissionStatus: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .audio)
     var launchAtLogin: Bool = false
     var updateStatus: UpdateStatus = .idle
@@ -75,6 +76,7 @@ final class BridgeController {
     }
 
     var menuBarSymbol: String {
+        if peerVersionWarning != nil { return "exclamationmark.triangle.fill" }
         switch role {
         case .sender:
             return peerConnected ? "waveform.circle.fill" : "mic.fill"
@@ -144,7 +146,7 @@ final class BridgeController {
     }
 
     func setGainDB(_ newValue: Double) {
-        let clamped = min(24.0, max(0.0, (newValue * 2).rounded() / 2))
+        let clamped = min(BridgeConfig.maxGainDB, max(0.0, (newValue * 2).rounded() / 2))
         config.gainDB = clamped
         gainDBLock.withLock { $0 = clamped }
         saveConfig()
@@ -177,7 +179,7 @@ final class BridgeController {
             NSApp.activate(ignoringOtherApps: true)
             let alert = NSAlert()
             alert.alertStyle = .informational
-            alert.messageText = "開機自動啟動 MicBridge？"
+            alert.messageText = "開機自動啟動 MicHop？"
             alert.informativeText = "開啟後每次登入 macOS 就會自動在選單列常駐，兩台 Mac 隨時自動連線。你之後也可以隨時在設定裡更改。"
             alert.addButton(withTitle: "開啟登入時啟動")
             alert.addButton(withTitle: "先不要")
@@ -431,6 +433,8 @@ final class BridgeController {
         let now = Date()
         peerConnected = snap.lastPeerContact.map { now.timeIntervalSince($0) < 3.5 } ?? false
         let receivingAudio = snap.lastAudioReceived.map { now.timeIntervalSince($0) < 1.5 } ?? false
+
+        peerVersionWarning = snap.peerVersionWarning
 
         if let transportErr = snap.lastError, lastError == nil {
             lastError = transportErr

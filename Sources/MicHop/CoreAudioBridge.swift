@@ -2,7 +2,7 @@ import AudioToolbox
 import AVFoundation
 import CoreAudio
 import Foundation
-import MicBridgeCore
+import MicHopCore
 import os
 
 enum CoreAudioError: LocalizedError {
@@ -353,7 +353,7 @@ final class HALOutputPlayer: @unchecked Sendable {
 /// Observes CoreAudio device attach/detach events on macOS.
 final class CoreAudioDeviceWatcher: @unchecked Sendable {
     private var listenerBlock: AudioObjectPropertyListenerBlock?
-    private let queue = DispatchQueue(label: "me.kv.mic-bridge.device-watcher")
+    private let queue = DispatchQueue(label: "me.kv.michop.device-watcher")
 
     func start(onChange: @escaping @Sendable () -> Void) {
         stop()
@@ -388,7 +388,7 @@ final class CoreAudioDeviceWatcher: @unchecked Sendable {
 /// Polls macOS CoreAudio Process Object List every 50 ms to detect whether an external recording app
 /// (such as Typeless, Zoom, or Discord) is actively capturing microphone input.
 final class CoreAudioInputActivityMonitor: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "me.kv.mic-bridge.input-monitor", qos: .utility)
+    private let queue = DispatchQueue(label: "me.kv.michop.input-monitor", qos: .utility)
     private var timer: DispatchSourceTimer?
     private let selfPID = ProcessInfo.processInfo.processIdentifier
     private var lastActiveAt: Date = .distantPast

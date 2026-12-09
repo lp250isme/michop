@@ -1,6 +1,9 @@
 import Foundation
 
 public struct BridgeConfig: Codable, Equatable, Sendable {
+    /// Software gain ceiling in dB (40 dB ≈ 100× linear); the tanh soft limiter keeps loud peaks from clipping.
+    public static let maxGainDB: Double = 40.0
+
     public var peerHost: String
     public var port: UInt16
     public var sharedSecret: String
@@ -30,7 +33,7 @@ public struct BridgeConfig: Codable, Equatable, Sendable {
         self.feedLocalVirtualDevice = feedLocalVirtualDevice
         self.onDemandVirtualOutput = onDemandVirtualOutput
         self.enabled = enabled
-        self.gainDB = min(24.0, max(0.0, gainDB))
+        self.gainDB = min(Self.maxGainDB, max(0.0, gainDB))
     }
 
     public init(from decoder: Decoder) throws {
@@ -44,7 +47,7 @@ public struct BridgeConfig: Codable, Equatable, Sendable {
         self.onDemandVirtualOutput = try c.decodeIfPresent(Bool.self, forKey: .onDemandVirtualOutput) ?? true
         self.enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
         let rawGain = try c.decodeIfPresent(Double.self, forKey: .gainDB) ?? 0.0
-        self.gainDB = min(24.0, max(0.0, rawGain))
+        self.gainDB = min(Self.maxGainDB, max(0.0, rawGain))
     }
 
     public static func generateSecret(byteCount: Int = 12) -> String {
@@ -65,14 +68,20 @@ public struct BridgeConfig: Codable, Equatable, Sendable {
 }
 
 public enum ConfigStore {
-    public static var defaultURL: URL {
+    public static var defaultURL: URL { configURL(folder: "michop") }
+
+    /// Pre-rename (MicBridge) location; read once to migrate, never written or deleted.
+    public static var legacyDefaultURL: URL { configURL(folder: "mic-bridge") }
+
+    private static func configURL(folder: String) -> URL {
         FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent(".config", isDirectory: true)
-            .appendingPathComponent("mic-bridge", isDirectory: true)
+            .appendingPathComponent(folder, isDirectory: true)
             .appendingPathComponent("config.json", isDirectory: false)
     }
 
-    public static func load(from url: URL = defaultURL) -> BridgeConfig {
+    public static func load(from url: URL = defaultURL, legacyURL: URL? = legacyDefaultURL) -> BridgeConfig {
+        migrateLegacyIfNeeded(to: url, from: legacyURL)
         guard let data = try? Data(contentsOf: url),
               var config = try? JSONDecoder().decode(BridgeConfig.self, from: data)
         else {
@@ -86,6 +95,18 @@ public enum ConfigStore {
             try? save(config, to: url)
         }
         return config
+    }
+
+    /// Copies (not moves) the old config so upgrading users keep their peer IP and shared secret,
+    /// and the original stays put for rollback.
+    static func migrateLegacyIfNeeded(to url: URL, from legacy: URL?) {
+        let fm = FileManager.default
+        guard let legacy,
+              !fm.fileExists(atPath: url.path),
+              fm.fileExists(atPath: legacy.path)
+        else { return }
+        try? fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? fm.copyItem(at: legacy, to: url)
     }
 
     public static func save(_ config: BridgeConfig, to url: URL = defaultURL) throws {

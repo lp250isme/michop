@@ -2,24 +2,28 @@
 import PackageDescription
 
 let package = Package(
-    name: "MicBridge",
+    name: "MicHop",
     platforms: [
         .macOS(.v14),
     ],
     products: [
-        .executable(name: "MicBridge", targets: ["MicBridge"]),
+        .executable(name: "MicHop", targets: ["MicHop"]),
     ],
     targets: [
         .target(
-            name: "MicBridgeCore"
+            name: "MicHopCore"
         ),
         .executableTarget(
-            name: "MicBridge",
-            dependencies: ["MicBridgeCore"]
+            name: "MicHop",
+            dependencies: ["MicHopCore"]
+        ),
+        .executableTarget(
+            name: "MicHopBench",
+            dependencies: ["MicHopCore"]
         ),
         .testTarget(
-            name: "MicBridgeTests",
-            dependencies: ["MicBridgeCore"]
+            name: "MicHopTests",
+            dependencies: ["MicHopCore"]
         ),
     ]
 )

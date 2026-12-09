@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct MicBridgeApp: App {
+struct MicHopApp: App {
     @State private var controller = BridgeController()
 
     var body: some Scene {
@@ -9,7 +9,7 @@ struct MicBridgeApp: App {
             PopoverView(controller: controller)
         } label: {
             Image(systemName: controller.menuBarSymbol)
-                .accessibilityLabel(Text("MicBridge：\(controller.roleTitle)"))
+                .accessibilityLabel(Text("MicHop：\(controller.peerVersionWarning ?? controller.roleTitle)"))
         }
         .menuBarExtraStyle(.window)
     }

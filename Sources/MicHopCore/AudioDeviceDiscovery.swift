@@ -76,7 +76,8 @@ public enum InputActivityFilter {
     /// Background audio routers, system panels, and remote-desktop tools that keep an input handle
     /// open continuously and should NOT trigger on-demand BlackHole output.
     private static let ignoredBundleIDs: Set<String> = [
-        "me.kv.mic-bridge",
+        "me.kv.michop",
+        "me.kv.mic-bridge", // pre-rename bundle ID, in case an old copy is still running
         "com.finetuneapp.FineTune",
         "com.rogueamoeba.SoundSource",
         "com.apple.Sound-Settings.extension",

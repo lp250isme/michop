@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/icon.png" width="128" height="128" alt="MicBridge icon" />
+  <img src="assets/app-icon.png" width="128" height="128" alt="MicBridge icon" />
 </p>
 
 <h1 align="center">MicBridge</h1>
@@ -38,6 +38,20 @@ Designed for voice-to-text workflows like **Typeless**, **Superwhisper**, **MacW
 - [BlackHole 2ch](https://existential.audio/blackhole/) installed on both Macs
 
 ### Installation (Both Macs)
+
+#### Quickest Way — Let Your AI Coding Agent Install It
+
+Too lazy to run the commands manually? Paste this prompt into **Claude Code / Codex / Gemini CLI / Cursor**:
+
+````text
+Please install and configure MicBridge (https://github.com/lp250isme/mic-bridge) so I can share one USB microphone bidirectionally between my two Macs:
+
+1. Check if BlackHole 2ch is installed (`/Library/Audio/Plug-Ins/HAL/BlackHole2ch.driver`). If missing, give me the exact one-liner (`brew install --cask blackhole-2ch && sudo killall coreaudiod`) to run with my password, and remind me to restore System Settings -> Sound -> Input afterward if macOS switches it to BlackHole.
+2. Download the latest `MicBridge-*-macos-arm64.zip` from `https://github.com/lp250isme/mic-bridge/releases/latest`, unzip it into `/Applications/MicBridge.app`, run `xattr -dr com.apple.quarantine /Applications/MicBridge.app`, and open it.
+3. Inspect my local USB microphones (`system_profiler SPAudioDataType`) and my LAN/Tailscale IP (`tailscale status` or `ipconfig getifaddr en0`).
+4. Ask me for my second Mac's LAN/Tailscale IP (and optional SSH target if I want you to deploy to the second Mac automatically), generate one shared secret, and write `~/.config/mic-bridge/config.json` on both Macs with matching `sharedSecret`, `port: 48200`, and `micNameKeyword`.
+5. Restart MicBridge after BlackHole is loaded, verify UDP port 48200 is listening (`lsof -nP -iUDP:48200`), and remind me to allow Microphone permission and pick `BlackHole 2ch` in my dictation/call app (e.g. Typeless).
+````
 
 #### 1. Install BlackHole 2ch
 
@@ -120,6 +134,20 @@ Configuration is stored locally at `~/.config/mic-bridge/config.json`.
 - 兩台皆安裝 [BlackHole 2ch](https://existential.audio/blackhole/)
 
 ### 安裝與設定（兩台 Mac 都要做）
+
+#### 最懶人做法 — 直接丟給 AI 幫你裝完
+
+不想自己手動下指令，直接把下面這段 Prompt 貼給 **Claude Code / Codex / Gemini CLI / Cursor**：
+
+````text
+請幫我安裝並設定 MicBridge（https://github.com/lp250isme/mic-bridge），讓我的兩台 Mac 可以雙向自動共享一支 USB 麥克風：
+
+1. 先檢查這台有沒有裝 BlackHole 2ch（`/Library/Audio/Plug-Ins/HAL/BlackHole2ch.driver`）。沒有的話把 `brew install --cask blackhole-2ch && sudo killall coreaudiod` 給我輸入密碼跑，並提醒我若系統預設麥克風被跳成 BlackHole 要改回原本的。
+2. 到 `https://github.com/lp250isme/mic-bridge/releases/latest` 下載最新版 `MicBridge-*-macos-arm64.zip`，解壓裝到 `/Applications/MicBridge.app`，執行 `xattr -dr com.apple.quarantine /Applications/MicBridge.app` 後打開。
+3. 幫我查本機已插入的 USB 麥克風名稱（`system_profiler SPAudioDataType`）與區網／Tailscale IP（`tailscale status` 或 `ipconfig getifaddr en0`）。
+4. 問我另一台 Mac 的區網／Tailscale IP（如果可以 SSH 也順便幫另一台裝），產生一把共用金鑰並幫兩台寫好 `~/.config/mic-bridge/config.json`（填好對端 IP、`port: 48200`、相同 `sharedSecret` 與我的麥克風關鍵字）。
+5. 確認 BlackHole 載入後重開 MicBridge、驗證 `UDP :48200` 有在監聽，最後提醒我允許麥克風權限並在 Typeless（或語音輸入 App）裡選 `BlackHole 2ch`。
+````
 
 #### 1. 安裝 BlackHole 2ch
 

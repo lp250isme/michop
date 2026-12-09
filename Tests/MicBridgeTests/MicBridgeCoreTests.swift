@@ -135,3 +135,44 @@ struct AudioDeviceMatcherTests {
         #expect(AudioDeviceMatcher.resolveRole(enabled: true, sourceMic: nil, virtualOutput: nil, receivingFromPeer: true) == .missingVirtualDevice)
     }
 }
+
+@Suite("版本比對與自動更新驗證")
+struct UpdateCheckerTests {
+    @Test("SemanticVersion 解析與大小比較正確")
+    func versionParsingAndComparison() {
+        #expect(SemanticVersion(parsing: "v0.2.0")! < SemanticVersion(parsing: "v0.3.0")!)
+        #expect(SemanticVersion(parsing: "0.2.0")! < SemanticVersion(parsing: "0.10.0")!)
+        #expect(SemanticVersion(parsing: "v1.0.0-beta.1") == SemanticVersion(parsing: "1.0.0"))
+        #expect(SemanticVersion(parsing: "invalid") == nil)
+    }
+
+    @Test("新版 Release 回傳 UpdateCandidate，同版或無 zip 檔則回 nil")
+    func evaluatesReleaseCandidate() {
+        let release = GitHubRelease(
+            tagName: "v0.3.0",
+            htmlURL: "https://github.com/lp250isme/mic-bridge/releases/tag/v0.3.0",
+            assets: [
+                .init(name: "MicBridge-v0.3.0-macos-arm64.zip", browserDownloadURL: "https://example.com/MicBridge-v0.3.0-macos-arm64.zip"),
+                .init(name: "MicBridge-v0.3.0-macos-arm64.zip.sha256", browserDownloadURL: "https://example.com/MicBridge-v0.3.0-macos-arm64.zip.sha256"),
+            ]
+        )
+
+        let candidate = UpdateEvaluator.evaluate(currentVersion: "0.2.0", release: release)
+        #expect(candidate?.version == SemanticVersion(parsing: "0.3.0"))
+        #expect(candidate?.sha256URL != nil)
+
+        #expect(UpdateEvaluator.evaluate(currentVersion: "0.3.0", release: release) == nil)
+        #expect(UpdateEvaluator.evaluate(currentVersion: "0.4.0", release: release) == nil)
+
+        let emptyRelease = GitHubRelease(tagName: "v0.3.0", htmlURL: "https://example.com", assets: [])
+        #expect(UpdateEvaluator.evaluate(currentVersion: "0.2.0", release: emptyRelease) == nil)
+    }
+
+    @Test("SHA-256 校驗字串解析正確並拒收非 64 位十六進位")
+    func parsesSHA256() {
+        let validHex = String(repeating: "a1", count: 32)
+        #expect(UpdateEvaluator.parseSHA256("\(validHex)  build/MicBridge.zip\n") == validHex)
+        #expect(UpdateEvaluator.parseSHA256("not-a-hash  file.zip") == nil)
+        #expect(UpdateEvaluator.parseSHA256("") == nil)
+    }
+}

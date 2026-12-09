@@ -56,6 +56,7 @@ struct PopoverView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             headerSection
+            updateBannerIfNeeded
             if controller.micPermissionStatus == .denied || controller.micPermissionStatus == .restricted {
                 permissionBanner
             }
@@ -275,6 +276,42 @@ struct PopoverView: View {
 
     // MARK: - Banners
 
+    @ViewBuilder
+    private var updateBannerIfNeeded: some View {
+        switch controller.updateStatus {
+        case .available(let candidate):
+            HStack(spacing: 8) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .foregroundStyle(.blue)
+                Text("有新版本 \(candidate.tagName)")
+                    .font(.caption.weight(.medium))
+                Spacer()
+                Button("一鍵更新") {
+                    controller.installAvailableUpdate()
+                }
+                .controlSize(.mini)
+                .buttonStyle(.borderedProminent)
+            }
+            .padding(9)
+            .background(Color.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        case .installing:
+            HStack(spacing: 8) {
+                ProgressView()
+                    .controlSize(.small)
+                Text("正在下載並驗證更新，完成後自動重啟…")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(9)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        case .failed(let message):
+            errorBanner("更新檢查失敗：\(message)")
+        default:
+            EmptyView()
+        }
+    }
+
     private var permissionBanner: some View {
         HStack(spacing: 8) {
             Image(systemName: "lock.shield.fill")
@@ -428,7 +465,7 @@ struct PopoverView: View {
     // MARK: - Footer
 
     private var footerBar: some View {
-        HStack {
+        HStack(spacing: 10) {
             Button {
                 controller.rescanNow()
             } label: {
@@ -437,7 +474,26 @@ struct PopoverView: View {
             }
             .buttonStyle(.borderless)
 
+            Button {
+                controller.checkForUpdates(silent: false)
+            } label: {
+                switch controller.updateStatus {
+                case .checking:
+                    Text("檢查中…").font(.caption)
+                case .upToDate:
+                    Text("已是最新").font(.caption).foregroundStyle(.green)
+                default:
+                    Text("檢查更新").font(.caption)
+                }
+            }
+            .buttonStyle(.borderless)
+            .disabled(controller.updateStatus == .checking || controller.updateStatus == .installing)
+
             Spacer()
+
+            Text("v\(controller.appVersion)")
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(.tertiary)
 
             Button("結束") {
                 controller.quit()

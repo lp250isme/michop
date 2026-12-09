@@ -6,6 +6,15 @@ import Observation
 import os
 import ServiceManagement
 
+enum UpdateStatus: Equatable {
+    case idle
+    case checking
+    case upToDate
+    case available(UpdateCandidate)
+    case installing
+    case failed(String)
+}
+
 @MainActor
 @Observable
 final class BridgeController {
@@ -22,6 +31,8 @@ final class BridgeController {
     var lastError: String?
     var micPermissionStatus: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .audio)
     var launchAtLogin: Bool = false
+    var updateStatus: UpdateStatus = .idle
+    let appVersion: String = AppUpdater.currentVersion()
 
     private let transport = UDPTransport()
     private let ringBuffer = AudioRingBuffer()
@@ -59,6 +70,7 @@ final class BridgeController {
         }
         applyConfigAndRefresh()
         promptLaunchAtLoginIfFirstRun()
+        scheduleSilentUpdateCheck()
     }
 
     var menuBarSymbol: String {
@@ -191,6 +203,57 @@ final class BridgeController {
         transport.stop()
         deviceWatcher.stop()
         NSApplication.shared.terminate(nil)
+    }
+
+    func checkForUpdates(silent: Bool = false) {
+        if case .installing = updateStatus { return }
+        if !silent {
+            updateStatus = .checking
+        }
+        Task { [weak self] in
+            do {
+                let candidate = try await AppUpdater.checkForUpdates()
+                await MainActor.run {
+                    guard let self else { return }
+                    if let candidate {
+                        self.updateStatus = .available(candidate)
+                    } else if !silent {
+                        self.updateStatus = .upToDate
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { [weak self] in
+                            if self?.updateStatus == .upToDate {
+                                self?.updateStatus = .idle
+                            }
+                        }
+                    }
+                }
+            } catch {
+                await MainActor.run {
+                    if !silent {
+                        self?.updateStatus = .failed(error.localizedDescription)
+                    }
+                }
+            }
+        }
+    }
+
+    func installAvailableUpdate() {
+        guard case .available(let candidate) = updateStatus else { return }
+        updateStatus = .installing
+        Task { [weak self] in
+            do {
+                try await AppUpdater.downloadAndInstall(candidate)
+            } catch {
+                await MainActor.run {
+                    self?.updateStatus = .failed(error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    private func scheduleSilentUpdateCheck() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) { [weak self] in
+            self?.checkForUpdates(silent: true)
+        }
     }
 
     // MARK: - Private

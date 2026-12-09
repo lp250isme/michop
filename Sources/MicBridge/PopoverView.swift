@@ -72,7 +72,8 @@ struct PopoverView: View {
             footerBar
         }
         .padding(14)
-        .frame(width: 332)
+        .frame(width: 344)
+        .fixedSize(horizontal: false, vertical: true)
         .onAppear {
             draftConfig = controller.config
             portText = String(controller.config.port)
@@ -348,9 +349,7 @@ struct PopoverView: View {
 
     private var settingsToggleRow: some View {
         Button {
-            withAnimation(.snappy(duration: 0.2)) {
-                showSettings.toggle()
-            }
+            showSettings.toggle()
         } label: {
             HStack {
                 Label("連線與裝置設定", systemImage: "slider.horizontal.3")
@@ -366,88 +365,94 @@ struct PopoverView: View {
     }
 
     private var settingsPanel: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            labeledField("對端 IP / Host", placeholder: "例：100.64.0.2", text: $draftConfig.peerHost)
-            labeledField("UDP Port", placeholder: "48200", text: $portText)
-
-            VStack(alignment: .leading, spacing: 3) {
-                HStack {
-                    Text("共用金鑰（兩台需一致）")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button(copiedSecret ? "已複製" : "複製") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(draftConfig.sharedSecret, forType: .string)
-                        copiedSecret = true
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { copiedSecret = false }
-                    }
-                    .controlSize(.mini)
-                    .buttonStyle(.borderless)
-                    Button("重產") {
-                        draftConfig.sharedSecret = BridgeConfig.generateSecret()
-                    }
-                    .controlSize(.mini)
-                    .buttonStyle(.borderless)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    labeledField("對端 IP / Host", placeholder: "例：100.64.0.2", text: $draftConfig.peerHost)
+                    labeledField("Port", placeholder: "48200", text: $portText)
+                        .frame(width: 72)
                 }
-                TextField("shared-secret", text: $draftConfig.sharedSecret)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.caption.monospaced())
-            }
 
-            VStack(alignment: .leading, spacing: 3) {
-                HStack {
-                    Text("來源麥克風關鍵字")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    let candidates = controller.availableInputNames.filter {
-                        !$0.localizedCaseInsensitiveContains(draftConfig.virtualDeviceKeyword)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack {
+                        Text("共用金鑰（兩台需一致）")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button(copiedSecret ? "已複製" : "複製") {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(draftConfig.sharedSecret, forType: .string)
+                            copiedSecret = true
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { copiedSecret = false }
+                        }
+                        .controlSize(.mini)
+                        .buttonStyle(.borderless)
+                        Button("重產") {
+                            draftConfig.sharedSecret = BridgeConfig.generateSecret()
+                        }
+                        .controlSize(.mini)
+                        .buttonStyle(.borderless)
                     }
-                    if !candidates.isEmpty {
-                        Menu("偵測到的麥克風") {
-                            ForEach(candidates, id: \.self) { name in
-                                Button(name) {
-                                    draftConfig.micNameKeyword = name
+                    TextField("shared-secret", text: $draftConfig.sharedSecret)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.caption.monospaced())
+                }
+
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack {
+                        Text("來源麥克風關鍵字")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        let candidates = controller.availableInputNames.filter {
+                            !$0.localizedCaseInsensitiveContains(draftConfig.virtualDeviceKeyword)
+                        }
+                        if !candidates.isEmpty {
+                            Menu("偵測到的麥克風") {
+                                ForEach(candidates, id: \.self) { name in
+                                    Button(name) {
+                                        draftConfig.micNameKeyword = name
+                                    }
                                 }
                             }
+                            .menuStyle(.borderlessButton)
+                            .fixedSize()
+                            .font(.caption2)
                         }
-                        .menuStyle(.borderlessButton)
-                        .fixedSize()
-                        .font(.caption2)
                     }
+                    TextField("USB Microphone", text: $draftConfig.micNameKeyword)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.caption.monospaced())
                 }
-                TextField("USB Microphone", text: $draftConfig.micNameKeyword)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.caption.monospaced())
-            }
 
-            labeledField("虛擬通道關鍵字", placeholder: "BlackHole 2ch", text: $draftConfig.virtualDeviceKeyword)
+                labeledField("虛擬通道關鍵字", placeholder: "BlackHole 2ch", text: $draftConfig.virtualDeviceKeyword)
 
-            Toggle("發送時同步寫入本機 BlackHole", isOn: $draftConfig.feedLocalVirtualDevice)
+                Toggle("發送時同步寫入本機 BlackHole", isOn: $draftConfig.feedLocalVirtualDevice)
+                    .font(.caption)
+
+                Toggle("登入時自動啟動", isOn: Binding(
+                    get: { controller.launchAtLogin },
+                    set: { _ in controller.toggleLaunchAtLogin() }
+                ))
                 .font(.caption)
 
-            Toggle("登入時自動啟動", isOn: Binding(
-                get: { controller.launchAtLogin },
-                set: { _ in controller.toggleLaunchAtLogin() }
-            ))
-            .font(.caption)
-
-            HStack {
-                Spacer()
-                Button("套用並儲存") {
-                    if let parsed = UInt16(portText.trimmingCharacters(in: .whitespacesAndNewlines)), parsed > 0 {
-                        draftConfig.port = parsed
+                HStack {
+                    Spacer()
+                    Button("套用並儲存") {
+                        if let parsed = UInt16(portText.trimmingCharacters(in: .whitespacesAndNewlines)), parsed > 0 {
+                            draftConfig.port = parsed
+                        }
+                        draftConfig.gainDB = controller.config.gainDB
+                        controller.saveAndApply(draftConfig)
                     }
-                    draftConfig.gainDB = controller.config.gainDB
-                    controller.saveAndApply(draftConfig)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
+                .padding(.top, 2)
             }
-            .padding(.top, 2)
+            .padding(10)
         }
-        .padding(10)
+        .frame(maxHeight: 290)
         .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 

@@ -1,7 +1,7 @@
 cask "michop" do
   version "0.5.0"
   # scripts/release.sh rewrites version and sha256; all zeros fails closed until the first release.
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  sha256 "f3d1d075694747605f7e8430ba6d548ee9ee3a5ea1c10de6d3d8152077fc90b6"
 
   url "https://github.com/lp250isme/michop/releases/download/v#{version}/MicHop-v#{version}-macos-arm64.zip"
   name "MicHop"
